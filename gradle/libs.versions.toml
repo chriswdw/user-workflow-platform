@@ -10,7 +10,7 @@ logstash-logback      = "9.0"
 nimbus-jose-jwt       = "10.10"
 owasp-dependencycheck = "13.0.0"
 sonarqube             = "7.6.0.18749"
-spotless              = "8.11.0"
+spotless              = "8.12.0"
 spring-boot           = "4.2.0"
 spring-dependency-mgmt = "1.1.7"
 
