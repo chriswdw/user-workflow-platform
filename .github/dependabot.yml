@@ -18,10 +18,6 @@ updates:
         patterns:
           - "org.junit.jupiter:*"
           - "org.junit.platform:*"
-      openrewrite:
-        patterns:
-          - "org.openrewrite.rewrite"
-          - "org.openrewrite.recipe:*"
 
   # Frontend — npm/Vite in platform-frontend/
   - package-ecosystem: "npm"

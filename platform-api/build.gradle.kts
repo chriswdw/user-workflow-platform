@@ -10,6 +10,7 @@ dependencies {
     implementation(project(":platform-audit"))
     implementation(project(":platform-observability"))
     implementation(project(":platform-ingestion"))
+    implementation(project(":platform-routing"))
     implementation(libs.spring.boot.starter.actuator)
 
     implementation(libs.spring.boot.starter.web)
@@ -17,7 +18,7 @@ dependencies {
     implementation(libs.spring.boot.starter.security)
     implementation(libs.spring.boot.starter.jdbc)
     implementation(libs.liquibase.core)
-    runtimeOnly(libs.postgresql.driver)
+    implementation(libs.postgresql.driver)
 
     testImplementation(libs.embedded.postgres)
     implementation(libs.spring.kafka)
@@ -32,7 +33,7 @@ dependencies {
     testImplementation(libs.cucumber.junit.platform.engine)
     testImplementation(libs.junit.platform.suite)
     testImplementation(libs.nimbus.jose.jwt)
-    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test:4.1.2")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test:4.2.1")
 }
 
 tasks.register("cucumber") {

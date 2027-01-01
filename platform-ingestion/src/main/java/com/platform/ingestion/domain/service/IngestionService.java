@@ -45,6 +45,8 @@ import java.util.stream.Collectors;
  */
 public class IngestionService implements IIngestRecordUseCase {
 
+  private static final String RESULT_ERROR = "error";
+
   private final IIngestionConfigRepository configRepository;
   private final IIdempotencyKeyRepository idempotencyRepository;
   private final IIngestionWorkItemRepository workItemRepository;
@@ -72,16 +74,27 @@ public class IngestionService implements IIngestRecordUseCase {
 
   @Override
   public IngestionResult ingest(RawInboundRecord inboundRecord) {
+    try {
+      return ingestRecord(inboundRecord);
+    } catch (RuntimeException e) {
+      // A failure that is not a normal outcome (no routing config, a persistence fault, ...) is
+      // counted so a spike is visible, then rethrown unchanged for the consumer to dead-letter.
+      // It is deliberately not logged here: the consumer's error handler logs it once.
+      recordIngested(inboundRecord.sourceType().name(), RESULT_ERROR);
+      throw e;
+    }
+  }
+
+  private IngestionResult ingestRecord(RawInboundRecord inboundRecord) {
     IngestionConfig config =
         configRepository
             .findByTenantAndWorkflowTypeAndSourceType(
                 inboundRecord.tenantId(), inboundRecord.workflowType(), inboundRecord.sourceType())
-            .orElseThrow(
-                () ->
-                    new IngestionConfigNotFoundException(
-                        inboundRecord.tenantId(),
-                        inboundRecord.workflowType(),
-                        inboundRecord.sourceType()));
+            .orElseThrow(() ->
+                new IngestionConfigNotFoundException(
+                    inboundRecord.tenantId(),
+                    inboundRecord.workflowType(),
+                    inboundRecord.sourceType()));
 
     // Map fields and validate
     Set<String> declaredSourceFields =
@@ -132,14 +145,22 @@ public class IngestionService implements IIngestRecordUseCase {
       return new IngestionResult.Duplicate(idempotencyKey);
     }
 
+    // The ids are fixed before routing so the router's audit entry refers to the work item that is
+    // actually created.
+    String workItemId = UUID.randomUUID().toString();
+    String correlationId = UUID.randomUUID().toString();
+
     // Assign group
     IGroupAssignmentPort.AssignmentResult assignment =
         groupAssignmentPort.assignGroup(
-            inboundRecord.tenantId(), inboundRecord.workflowType(), mappedFields);
+            new IGroupAssignmentPort.AssignmentRequest(
+                workItemId,
+                inboundRecord.tenantId(),
+                inboundRecord.workflowType(),
+                inboundRecord.makerUserId(),
+                mappedFields));
 
     // Build WorkItem
-    String workItemId = UUID.randomUUID().toString();
-    String correlationId = UUID.randomUUID().toString();
     WorkItem workItem =
         new WorkItem(
             workItemId,

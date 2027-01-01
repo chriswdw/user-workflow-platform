@@ -230,6 +230,11 @@ public class ApiStepDefinitions {
 
   @Given("a source connection {string} of type {string} exists")
   public void sourceConnectionExists(String id, String type) {
+    sourceConnectionExistsAtVersion(id, type, SourceConnection.INITIAL_VERSION);
+  }
+
+  @Given("a source connection {string} of type {string} exists at version {int}")
+  public void sourceConnectionExistsAtVersion(String id, String type, int version) {
     OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
     ConnectionType connectionType = ConnectionType.valueOf(type);
     ConnectionConfig config =
@@ -242,7 +247,7 @@ public class ApiStepDefinitions {
         };
     sourceConnectionStore.putConnection(
         new SourceConnection(
-            id, id, id + " Display", connectionType, config, null, "admin", now, now));
+            id, id, id + " Display", connectionType, config, null, version, "admin", now, now));
   }
 
   @Given("tenant {string} has access to source connection {string}")
@@ -327,6 +332,11 @@ public class ApiStepDefinitions {
         .andExpect(jsonPath("$.length()").value(org.hamcrest.Matchers.greaterThan(0)));
   }
 
+  @Then("the response field {string} is {int}")
+  public void responseFieldIsInt(String fieldName, int expected) throws Exception {
+    lastResult.andExpect(jsonPath("$." + fieldName).value(expected));
+  }
+
   @Then("the response contains a {string} field")
   public void responseContainsField(String fieldName) throws Exception {
     lastResult.andExpect(jsonPath("$." + fieldName).exists());
@@ -374,22 +384,21 @@ public class ApiStepDefinitions {
 
   private List<AuditEntry> buildAuditEntries(String tenantId, String workItemId, int count) {
     return java.util.stream.IntStream.range(0, count)
-        .mapToObj(
-            i ->
-                new AuditEntry(
-                    UUID.randomUUID().toString(),
-                    tenantId,
-                    workItemId,
-                    UUID.randomUUID().toString(),
-                    AuditEventType.INGESTION,
-                    null,
-                    null,
-                    null,
-                    List.of(),
-                    "user-1",
-                    "ANALYST",
-                    Instant.now(),
-                    null))
+        .mapToObj(i ->
+            new AuditEntry(
+                UUID.randomUUID().toString(),
+                tenantId,
+                workItemId,
+                UUID.randomUUID().toString(),
+                AuditEventType.INGESTION,
+                null,
+                null,
+                null,
+                List.of(),
+                "user-1",
+                "ANALYST",
+                Instant.now(),
+                null))
         .toList();
   }
 
